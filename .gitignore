@@ -1,0 +1,21 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+
+# Dados (baixados/extraídos automaticamente)
+data/
+cifar-10-python.tar
+
+# Pesos treinados (grandes; os resultados em JSON/CSV/PDF são versionados)
+*.pt
+resultados_teste_rapido/
+
+# LaTeX
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.bbl
+*.blg
+!logs/*.log
