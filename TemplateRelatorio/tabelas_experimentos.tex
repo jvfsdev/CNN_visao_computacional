@@ -1,0 +1,141 @@
+\begin{table}[H]
+\centering
+\caption{Arquitetura \textit{baseline} da CNN própria. Entrada $32\times32\times3$; convoluções com \textit{padding} \textit{same}, sem bias (seguidas de BN).}
+\label{tab:baseline}
+\begin{tabular}{llcr}
+\toprule
+\textbf{Bloco} & \textbf{Camada} & \textbf{Saída} & \textbf{Parâmetros} \\
+\midrule
+\multirow{3}{*}{1} & Conv $3\times3$, 32 filtros + BN + ReLU & $32\times32\times32$ & 928 \\
+                   & Conv $3\times3$, 32 filtros + BN + ReLU & $32\times32\times32$ & 9\,280 \\
+                   & MaxPool $2\times2$                      & $16\times16\times32$ & 0 \\
+\midrule
+\multirow{3}{*}{2} & Conv $3\times3$, 64 filtros + BN + ReLU & $16\times16\times64$ & 18\,560 \\
+                   & Conv $3\times3$, 64 filtros + BN + ReLU & $16\times16\times64$ & 36\,992 \\
+                   & MaxPool $2\times2$                      & $8\times8\times64$   & 0 \\
+\midrule
+\multirow{3}{*}{3} & Conv $3\times3$, 128 filtros + BN + ReLU & $8\times8\times128$ & 73\,984 \\
+                   & Conv $3\times3$, 128 filtros + BN + ReLU & $8\times8\times128$ & 147\,712 \\
+                   & MaxPool $2\times2$                       & $4\times4\times128$ & 0 \\
+\midrule
+\multirow{3}{*}{Classif.} & Flatten                        & 2\,048 & 0 \\
+                          & FC 256 + ReLU + Dropout (0,5)  & 256    & 524\,544 \\
+                          & FC 10 (softmax na perda)       & 10     & 2\,570 \\
+\midrule
+\multicolumn{3}{l}{\textbf{Total} (extrator: 287\,456; classificador: 527\,114)} & \textbf{814\,570} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Hiperparâmetros de treinamento (fixos em todos os experimentos de cada etapa) e ambiente de execução.}
+\label{tab:hiperparametros}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lll}
+\toprule
+\textbf{Hiperparâmetro} & \textbf{CNN própria} & \textbf{\textit{Transfer learning}} \\
+\midrule
+Função de perda          & Entropia cruzada & Entropia cruzada \\
+Otimizador               & SGD (Nesterov), momentum 0,9 & SGD (Nesterov), momentum 0,9 \\
+\textit{Weight decay} (L2) & $5\times10^{-4}$ & $5\times10^{-4}$ \\
+Taxa de aprendizado inicial & 0,05 & 0,01 \\
+Redução da taxa          & \textit{warmup} linear (2 épocas) + cosseno & \textit{warmup} linear (1 época) + cosseno \\
+Tamanho do \textit{batch} & 128 & 128 \\
+Épocas                   & 40 & 10 \\
+Resolução de entrada     & $32\times32$ & $128\times128$ (redimensionamento bilinear) \\
+Normalização             & Z-score (estatísticas do treino) & Média/desvio do ImageNet \\
+\textit{Data augmentation} & \multicolumn{2}{l}{Recorte aleatório (\textit{padding} 4) + espelhamento horizontal} \\
+Seleção do modelo        & \multicolumn{2}{l}{Época de maior acurácia de validação} \\
+Divisão dos dados        & \multicolumn{2}{l}{45\,000 treino / 5\,000 validação (estratificada) / 10\,000 teste} \\
+\midrule
+\textit{Hardware}       & \multicolumn{2}{l}{Apple M4 (GPU integrada via PyTorch MPS), 16 GB de memória unificada} \\
+\textit{Software}       & \multicolumn{2}{l}{Python 3.14.7, PyTorch 2.15.0, torchvision 0.29.2} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Experimentos arquiteturais da CNN própria (conjunto de validação). Cada variante E1--E7 altera uma única característica do \textit{baseline}. Gap: acurácia de treino menos acurácia de validação na época selecionada. Em negrito, a maior acurácia de validação.}
+\label{tab:experimentos}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrccccc}
+\toprule
+\textbf{Exp.} & \textbf{Modificação} & \textbf{Parâmetros} & \textbf{$\Delta$ (\%)} & \textbf{Acc. val. (\%)} & \textbf{Época} & \textbf{Gap (pp)} & \textbf{Tempo/época (s)} & \textbf{Inferência (ms/img)} \\
+\midrule
+Baseline & 3 blocos (32-64-128), 2 conv/bloco, BN, FC 256 & 814\,570 & -- & 90,82 & 38 & 4,80 & 9,8 & 0,059 \\
+E1 & Sem Batch Normalization & 814\,122 & $-0{,}1$ & 89,48 & 39 & 4,53 & 9,1 & 0,051 \\
+E2 & Largura $\times0{,}5$ (16-32-64 filtros) & 337\,274 & $-58{,}6$ & 87,66 & 39 & 1,40 & 4,2 & 0,027 \\
+E3 & Largura $\times2$ (64-128-256 filtros) & 2\,197\,706 & $+169{,}8$ & 92,08 & 37 & 6,68 & 28,3 & 0,181 \\
+E4 & Profundidade: 3 conv/bloco (9 conv no total) & 1\,008\,554 & $+23{,}8$ & 91,72 & 40 & 5,97 & 15,5 & 0,093 \\
+E5 & \textit{Global Average Pooling} no lugar do Flatten & 323\,050 & $-60{,}3$ & 90,22 & 38 & 4,51 & 10,0 & 0,062 \\
+E6 & Conexões residuais (3 atalhos conv $1\times1$) & 825\,354 & $+1{,}3$ & 91,10 & 38 & 4,61 & 12,1 & 0,078 \\
+E7 & Dropout espacial (0,1) ao fim de cada bloco & 814\,570 & $0{,}0$ & 89,92 & 37 & $-$0,45 & 11,2 & 0,062 \\
+\midrule
+Final & Combinação: filtros 64-128-256 + 3 conv/bloco + residual & 3\,014\,794 & $+270{,}1$ & \textbf{93,26} & 39 & 6,13 & 49,1 & 0,317 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Estratégias de \textit{transfer learning} (conjunto de validação; entrada $128\times128$). Pesos pré-treinados no ImageNet e última camada substituída por FC de 10 saídas. Em negrito, a estratégia selecionada para cada arquitetura (entre as pré-treinadas).}
+\label{tab:transfer}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrccccc}
+\toprule
+\textbf{Arquitetura} & \textbf{Estratégia} & \textbf{Camadas treinadas} & \textbf{Treináveis} & \textbf{Acc. val. (\%)} & \textbf{Época} & \textbf{Gap (pp)} & \textbf{Tempo/época (s)} & \textbf{Inferência (ms/img)} \\
+\midrule
+\multirow{4}{*}{ResNet18} & Congelado & apenas \texttt{fc} & 5\,130 & 85,10 & 10 & 0,38 & 36,2 & 0,793 \\
+ & Parcial & \texttt{layer4} + \texttt{fc} & 8\,398\,858 & 94,00 & 9 & 3,98 & 51,6 & 0,789 \\
+ & \textbf{Completo} & todas & 11\,181\,642 & \textbf{95,94} & 9 & 3,32 & 126,8 & 0,791 \\
+ & Do zero & todas (sem pré-treino) & 11\,181\,642 & 84,08 & 9 & 1,12 & 127,2 & 0,786 \\
+\midrule
+\multirow{4}{*}{MobileNetV2} & Congelado & apenas \texttt{classifier} & 12\,810 & 86,90 & 9 & $-$0,96 & 28,8 & 0,655 \\
+ & Parcial & \texttt{features[14:19]} + \texttt{classifier} & 1\,694\,154 & 93,70 & 9 & 2,98 & 41,0 & 0,669 \\
+ & \textbf{Completo} & todas & 2\,236\,682 & \textbf{95,90} & 10 & 2,58 & 117,8 & 0,632 \\
+ & Do zero & todas (sem pré-treino) & 2\,236\,682 & 80,78 & 9 & 0,07 & 117,6 & 0,632 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Comparação final no conjunto de teste (configurações selecionadas pela validação). Tempos medidos no mesmo \textit{hardware}.}
+\label{tab:comparacao}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrccccc}
+\toprule
+\textbf{Modelo} & \textbf{Parâmetros} & \textbf{Resolução} & \textbf{Acc. val. (\%)} & \textbf{Acc. teste (\%)} & \textbf{Treino total (min)} & \textbf{Inferência (ms/img)} \\
+\midrule
+CNN própria & 3\,014\,794 & $32\times32$ & 93,26 & 92,70 & 32,8 & 0,317 \\
+ResNet18 (completo) & 11\,181\,642 & $128\times128$ & 95,94 & \textbf{95,66} & 21,1 & 0,791 \\
+MobileNetV2 (completo) & 2\,236\,682 & $128\times128$ & 95,90 & 95,44 & 19,6 & 0,632 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Acurácia por classe (\textit{recall}, \%) no conjunto de teste. Em negrito, o melhor modelo em cada classe.}
+\label{tab:por_classe}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Classe} & \textbf{CNN própria} & \textbf{ResNet18 (completo)} & \textbf{MobileNetV2 (completo)} \\
+\midrule
+avião & 94,3 & \textbf{97,2} & 96,0 \\
+automóvel & 96,8 & \textbf{97,4} & \textbf{97,4} \\
+pássaro & 89,2 & \textbf{94,2} & 94,0 \\
+gato & 83,4 & \textbf{90,3} & 90,1 \\
+veado & 94,8 & \textbf{96,4} & 95,7 \\
+cachorro & 88,4 & \textbf{91,2} & 91,1 \\
+sapo & 95,0 & 97,9 & \textbf{98,2} \\
+cavalo & 94,3 & 96,7 & \textbf{97,1} \\
+navio & 96,0 & \textbf{98,1} & 97,7 \\
+caminhão & 94,8 & \textbf{97,2} & 97,1 \\
+\midrule
+\textbf{Média} & 92,7 & 95,7 & 95,4 \\
+\bottomrule
+\end{tabular}
+\end{table}

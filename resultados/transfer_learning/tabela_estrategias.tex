@@ -1,0 +1,17 @@
+\begin{tabular}{llrrrrrrr}
+\toprule
+ &  & parâmetros & treináveis & acc val (\%) & época & gap treino-val (pp) & tempo/época (s) & inferência (ms/img) \\
+arquitetura & estratégia &  &  &  &  &  &  &  \\
+\midrule
+\multirow[t]{4}{*}{resnet18} & congelado & 11181642 & 5130 & 85.10 & 10 & 0.38 & 36.20 & 0.79 \\
+ & parcial & 11181642 & 8398858 & 94.00 & 9 & 3.98 & 51.59 & 0.79 \\
+ & completo & 11181642 & 11181642 & 95.94 & 9 & 3.32 & 126.78 & 0.79 \\
+ & do\_zero & 11181642 & 11181642 & 84.08 & 9 & 1.12 & 127.20 & 0.79 \\
+\cline{1-9}
+\multirow[t]{4}{*}{mobilenet\_v2} & congelado & 2236682 & 12810 & 86.90 & 9 & -0.96 & 28.76 & 0.66 \\
+ & parcial & 2236682 & 1694154 & 93.70 & 9 & 2.98 & 40.98 & 0.67 \\
+ & completo & 2236682 & 2236682 & 95.90 & 10 & 2.58 & 117.80 & 0.63 \\
+ & do\_zero & 2236682 & 2236682 & 80.78 & 9 & 0.07 & 117.61 & 0.63 \\
+\cline{1-9}
+\bottomrule
+\end{tabular}

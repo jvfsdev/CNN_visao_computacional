@@ -1,0 +1,16 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+ & mudança & parâmetros & acc val (\%) & época & gap treino-val (pp) & tempo/época (s) & inferência (ms/img) \\
+experimento &  &  &  &  &  &  &  \\
+\midrule
+baseline & — & 814570 & 90.82 & 38 & 4.80 & 9.81 & 0.06 \\
+E1\_sem\_bn & batch\_norm=False & 814122 & 89.48 & 39 & 4.53 & 9.14 & 0.05 \\
+E2\_largura\_metade & canais=(16, 32, 64) & 337274 & 87.66 & 39 & 1.40 & 4.24 & 0.03 \\
+E3\_largura\_dobro & canais=(64, 128, 256) & 2197706 & 92.08 & 37 & 6.68 & 28.33 & 0.18 \\
+E4\_profundidade & convs\_por\_bloco=3 & 1008554 & 91.72 & 40 & 5.97 & 15.53 & 0.09 \\
+E5\_gap & pooling\_final=gap & 323050 & 90.22 & 38 & 4.51 & 9.99 & 0.06 \\
+E6\_residual & residual=True & 825354 & 91.10 & 38 & 4.61 & 12.08 & 0.08 \\
+E7\_dropout\_espacial & dropout\_espacial=0.1 & 814570 & 89.92 & 37 & -0.45 & 11.17 & 0.06 \\
+final & canais=(64, 128, 256), convs\_por\_bloco=3, residual=True & 3014794 & 93.26 & 39 & 6.13 & 49.14 & 0.32 \\
+\bottomrule
+\end{tabular}

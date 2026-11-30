@@ -1,0 +1,11 @@
+,CNN própria (final),resnet18_completo,mobilenet_v2_completo
+avião,94.3,97.2,96.0
+automóvel,96.8,97.4,97.4
+pássaro,89.2,94.2,94.0
+gato,83.4,90.3,90.1
+veado,94.8,96.4,95.7
+cachorro,88.4,91.2,91.1
+sapo,95.0,97.9,98.2
+cavalo,94.3,96.7,97.1
+navio,96.0,98.1,97.7
+caminhão,94.8,97.2,97.1
