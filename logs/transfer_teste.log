@@ -1,0 +1,58 @@
+{'processador': 'Apple M4', 'sistema': 'macOS-27.0.1-arm64-arm-64bit-Mach-O', 'python': '3.14.7', 'pytorch': '2.15.0', 'torchvision': '0.29.2', 'dispositivo': 'mps'}
+
+                          parâmetros  treináveis  acc val (%)  época  gap treino-val (pp)  tempo/época (s)  inferência (ms/img)
+arquitetura  estratégia                                                                                                       
+mobilenet_v2 completo       2236682     2236682        95.90     10               2.5844         117.8027               0.6319
+             congelado      2236682       12810        86.90      9              -0.9578          28.7639               0.6552
+             do_zero        2236682     2236682        80.78      9               0.0667         117.6134               0.6318
+             parcial        2236682     1694154        93.70      9               2.9778          40.9818               0.6694
+resnet18     completo      11181642    11181642        95.94      9               3.3200         126.7775               0.7915
+             congelado     11181642        5130        85.10     10               0.3822          36.2030               0.7934
+             do_zero       11181642    11181642        84.08      9               1.1222         127.2036               0.7857
+             parcial       11181642     8398858        94.00      9               3.9800          51.5876               0.7892
+mobilenet_v2: selecionado pela validação = mobilenet_v2_completo (95.90%)
+resnet18: selecionado pela validação = resnet18_completo (95.94%)
+mobilenet_v2_completo: acurácia de teste = 95.44%
+resnet18_completo: acurácia de teste = 95.66%
+
+                        acc teste (%)  acc val (%)  parâmetros  resolução  épocas  tempo/época (s)  tempo total treino (min)  inferência (ms/img)
+modelo                                                                                                                                          
+CNN própria (final)            92.70        93.26     3014794         32      40          49.1402                   32.7601               0.3168
+mobilenet_v2_completo          95.44        95.90     2236682        128      10         117.8027                   19.6338               0.6319
+resnet18_completo              95.66        95.94    11181642        128      10         126.7775                   21.1296               0.7915
+
+            CNN própria (final)  mobilenet_v2_completo  resnet18_completo
+avião                     94.3                   96.0               97.2
+automóvel                 96.8                   97.4               97.4
+pássaro                   89.2                   94.0               94.2
+gato                      83.4                   90.1               90.3
+veado                     94.8                   95.7               96.4
+cachorro                  88.4                   91.1               91.2
+sapo                      95.0                   98.2               97.9
+cavalo                    94.3                   97.1               96.7
+navio                     96.0                   97.7               98.1
+caminhão                  94.8                   97.1               97.2
+
+CNN própria (final): pares mais confundidos
+  erros     real  predita
+    77     gato cachorro
+    73 cachorro     gato
+    26     gato     sapo
+    24  pássaro    veado
+    23  pássaro     sapo
+
+mobilenet_v2_completo: pares mais confundidos
+  erros      real   predita
+    52      gato  cachorro
+    52  cachorro      gato
+    21 automóvel  caminhão
+    20     avião     navio
+    18  caminhão automóvel
+
+resnet18_completo: pares mais confundidos
+  erros      real   predita
+    59  cachorro      gato
+    51      gato  cachorro
+    21 automóvel  caminhão
+    18  caminhão automóvel
+    17   pássaro     veado
