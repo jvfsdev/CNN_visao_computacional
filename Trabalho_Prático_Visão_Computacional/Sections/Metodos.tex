@@ -1,0 +1,191 @@
+\subsection{Conjunto de dados e protocolo experimental}
+% Instruções da especificação:
+% Descreva o dataset CIFAR-10, a divisão dos dados utilizada, o pré-processamento,
+% as técnicas de data augmentation (quando utilizadas) e o protocolo experimental.
+% Informe a divisão de 45.000 imagens para treinamento, 5.000 para validação e
+% 10.000 para teste, explicando que a divisão treino/validação é estratificada,
+% fixa para o grupo e mantida em todos os experimentos.
+
+Como mencionado anteriormente, o \textit{dataset} utilizado neste trabalho é o CIFAR-10 \cite{krizhevsky2009}, que contém 60.000 imagens de $32 \times 32$ pixels classificadas em 10 classes mutuamente exclusivas. Oficialmente, a divisão das imagens são 50.000 para treino e 10.000 para teste. Neste trabalho, porém, o conjunto de treino original foi dividido em 45.000 imagens para treinamento e 5.000 para validação, mantendo-se as 10.000 para teste.
+
+A divisão de imagens é estratificada, ou seja, o conjunto de treino tem 4.500 imagens de cada classe, o de validação tem 500 de cada classe e a de teste tem 1.000 de cada classe, mantendo o balanceamento característico do conjunto de dados utilizado. Outro fator é que a divisão é sempre a mesma para todos os experimentos, a fim de realizar comparações entre experimentos de maneira justa. O treino ajusta os pesos, a validação orienta decisões e o teste é usado só na avaliação final, sem participar de nenhuma escolha.
+
+As classes do \textit{dataset} são: avião, automóvel, pássaro, gato, cervo, cachorro, sapo, cavalo, navio e caminhão. Algumas características relevantes desse conjunto de dados são:
+
+\begin{itemize}
+    \item A resolução é muito baixa, o que limita a informação disponível e torna necessário um redimensionamento para \textit{transfer learning};
+    \item É balanceado e tem classes bem definidas, o que facilita a análise;
+    \item É leve, então permite muitos experimentos com poucos recursos;
+    \item As classes mais confundidas costumam ser gato/cachorro, caminhão/automóvel e cervo/cavalo;
+    \item É um \textit{benchmark} consolidado, o que permite comparar seus resultados com a literatura. 
+\end{itemize}
+
+A entrada da CNN própria são as imagens $32 \times32$ com normalização \textit{Z-score} com as estatísticas do conjunto de treino. Já no \textit{transfer learning}, as imagens foram redimensionadas para $128 \times 128$ (interpolação bilinear) e normalizadas com a média e o desvio do ImageNet \cite{deng2009}. A resolução original de pré-treino ($224\times224$) foi descartada por custo: no \textit{hardware} disponível, uma época de \textit{fine-tuning} completo da ResNet18 levava cerca de 400~s em $224\times224$ contra 127~s em $128\times128$, o que tornaria inviável avaliar as oito configurações. Em todos os casos, o \textit{data augmentation} consiste em recorte aleatório com \textit{padding} de 4 pixels e espelhamento horizontal, aplicados apenas no treino. Esse padrão se repete em todos os experimentos.
+
+O protocolo experimental utilizado nos experimentos foi:
+
+\begin{itemize}
+    \item Divisão 45.000/5.000/10.000, com treino/validação estratificada;
+    \item Seleção do modelo pela época de maior acurácia de validação;
+    \item Cada variante E1-E7 altera uma única característica da \textit{baseline};
+    \item Ao final, as melhores modificações da CNN própria são combinadas;
+    \item Para cada experimento, a acurácia da validação, o \textit{gap} treino-validação, o tempo por época e o tempo de inferência são usados como métricas de desempenho;
+    \item Para o \textit{transfer learning}, são testadas quatro estratégias (congelado, parcial, completo e do zero) para ResNet18 \cite{he2016} e MobileNetV2 \cite{sandler2018};
+    \item A comparação final no teste usa configurações selecionadas pela validação.
+\end{itemize}
+
+\subsection{CNN própria e modelo baseline}
+% Instruções da especificação:
+% Descreva a arquitetura baseline desenvolvida, incluindo número de camadas,
+% filtros, kernels, funções de ativação, pooling, camadas totalmente conectadas,
+% Batch Normalization e Dropout (quando aplicáveis) e número total de parâmetros.
+% Descreva também a função de perda, o otimizador, os hiperparâmetros e as
+% decisões tomadas para o treinamento. Justifique as escolhas sempre que possível.
+
+A arquitetura \textit{baseline} (Tabela~\ref{tab:baseline}) é composta por três blocos convolucionais, cada um com duas convoluções $3\times3$ (\textit{padding same}), seguidas de Batch Normalization e ReLU, e de um \textit{max pooling} $2\times2$. O número de filtros dobra a cada bloco (32, 64 e 128), enquanto a resolução espacial cai de $32\times32$ para $4\times4$. O classificador é formado por uma camada densa de 256 neurônios com ReLU e \textit{dropout} de 0,5, e por uma camada de saída com 10 neurônios, totalizando 814.570 parâmetros.
+
+O treinamento utilizou entropia cruzada como função de perda e o otimizador SGD com momento de Nesterov (0,9), \textit{weight decay} de $5\times10^{-4}$ e \textit{batch} de 128, por 40 épocas. A taxa de aprendizado inicial foi 0,05, com \textit{warmup} linear nas duas primeiras épocas seguido de decaimento cosseno \cite{loshchilov2017} (Tabela~\ref{tab:hiperparametros}). O modelo final foi o da época de maior acurácia de validação.
+
+O número de filtros dobrar e a resolução cair a cada bloco tem o intuito de manter um custo computacional parecido por camada e permitir aprender características cada vez mais abstratas, o \textit{batch normalization} estabiliza e acelera o treinamento e permite taxas de aprendizado maiores, o \textit{dropout} e o \textit{weight decay} são regularizações contra \textit{overfitting} e o \textit{warmup} e decaimento cosseno evitam instabilidade no início e favorecem convergência suave no fim.
+
+% TABELA DE EXEMPLO: adapte a estrutura à arquitetura efetivamente implementada;
+% adicione, remova ou altere linhas e colunas conforme necessário.
+\begin{table}[H]
+\centering
+\caption{Arquitetura \textit{baseline} da CNN própria. Entrada $32\times32\times3$; convoluções com \textit{padding} \textit{same} e sem \textit{bias}, seguidas de Batch Normalization (BN). Os parâmetros das convoluções incluem os $2C$ parâmetros treináveis da BN.}
+\label{tab:baseline}
+\small
+\begin{tabular}{llll}
+\toprule
+Camada & Configuração & Dimensão de saída & Parâmetros\\
+\midrule
+Entrada   & Imagem RGB                                         & $32\times32\times3$   & 0\\
+\midrule
+Conv 1    & Conv $3\times3$, 32 filtros + BN + ReLU            & $32\times32\times32$  & 928\\
+Conv 2    & Conv $3\times3$, 32 filtros + BN + ReLU            & $32\times32\times32$  & 9\,280\\
+Pool 1    & MaxPool $2\times2$                                 & $16\times16\times32$  & 0\\
+\midrule
+Conv 3    & Conv $3\times3$, 64 filtros + BN + ReLU            & $16\times16\times64$  & 18\,560\\
+Conv 4    & Conv $3\times3$, 64 filtros + BN + ReLU            & $16\times16\times64$  & 36\,992\\
+Pool 2    & MaxPool $2\times2$                                 & $8\times8\times64$    & 0\\
+\midrule
+Conv 5    & Conv $3\times3$, 128 filtros + BN + ReLU           & $8\times8\times128$   & 73\,984\\
+Conv 6    & Conv $3\times3$, 128 filtros + BN + ReLU           & $8\times8\times128$   & 147\,712\\
+Pool 3    & MaxPool $2\times2$                                 & $4\times4\times128$   & 0\\
+\midrule
+Flatten   & Vetorização                                        & 2\,048                & 0\\
+FC 1      & Densa, 256 neurônios + ReLU + Dropout (0,5)        & 256                   & 524\,544\\
+FC 2      & Densa, 10 neurônios (\textit{softmax} incluído na perda) & 10              & 2\,570\\
+\midrule
+\multicolumn{3}{l}{\textbf{Total} (extrator: 287\,456; classificador: 527\,114)} & \textbf{814\,570}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Hiperparâmetros e configuração de treinamento (fixos em todos os experimentos de cada etapa).}
+\label{tab:hiperparametros}
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Hiperparâmetro} & \textbf{CNN própria} & \textbf{\textit{Transfer learning}}\\
+\midrule
+\multicolumn{3}{l}{\textit{Otimização}}\\
+Função de perda              & Entropia cruzada & Entropia cruzada\\
+Otimizador                   & SGD (Nesterov), momentum 0,9 & SGD (Nesterov), momentum 0,9\\
+\textit{Weight decay} (L2)   & $5\times10^{-4}$ & $5\times10^{-4}$\\
+Taxa de aprendizado inicial  & 0,05 & 0,01\\
+Escalonamento da taxa        & \textit{Warmup} (2 épocas) + cosseno & \textit{Warmup} (1 época) + cosseno\\
+Tamanho do \textit{batch}    & 128 & 128\\
+Épocas                       & 40 & 10\\
+\midrule
+\multicolumn{3}{l}{\textit{Dados}}\\
+Resolução de entrada         & $32\times32$ & $128\times128$\\
+Normalização                 & Z-score (estatísticas do treino) & Média/desvio do ImageNet\\
+\textit{Data augmentation}   & \multicolumn{2}{l}{Recorte aleatório (\textit{padding} = 4) + espelhamento horizontal}\\
+Divisão dos dados            & \multicolumn{2}{l}{45\,000 treino / 5\,000 validação (estratificada) / 10\,000 teste}\\
+\midrule
+\multicolumn{3}{l}{\textit{Seleção}}\\
+Seleção do modelo            & \multicolumn{2}{l}{Época de maior acurácia de validação}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experimentos de modificação arquitetural}
+% Instruções da especificação:
+% Descreva as modificações realizadas na arquitetura e justifique as escolhas.
+% Informe como os experimentos foram organizados e quais fatores foram mantidos
+% constantes. Se algum hiperparâmetro foi ajustado em função de uma alteração
+% arquitetural, justifique e documente o ajuste. Discuta como cada alteração
+% permite investigar seu impacto no desempenho.
+
+Partindo do \textit{baseline}, foram conduzidos sete experimentos (Tabela~\ref{tab:org_experimentos}), cada um alterando uma única característica da arquitetura. Todos os demais fatores foram mantidos constantes: divisão dos dados, pré-processamento, \textit{data augmentation}, otimizador, taxa de aprendizado, número de épocas, tamanho do \textit{batch} e semente aleatória (42). Assim, a diferença de desempenho em relação ao \textit{baseline} pode ser atribuída à modificação em si. Nenhum hiperparâmetro foi reajustado para nenhuma variante. As modificações cobrem quatro eixos:
+
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Normalização (E1):} retirar a Batch Normalization \cite{ioffe2015} (as convoluções passam a ter \textit{bias}) mede quanto ela contribui para a estabilidade e a velocidade de convergência com a mesma taxa de aprendizado.
+    \item \textbf{Capacidade (E2, E3, E4):} reduzir ou dobrar a largura (número de filtros) e aumentar a profundidade de duas para três convoluções $3\times3$ por bloco. Empilhar convoluções pequenas amplia o campo receptivo com poucos parâmetros \cite{simonyan2015}.
+    \item \textbf{Estrutura (E5, E6):} substituir o \textit{Flatten} por \textit{Global Average Pooling} \cite{lin2014}, que reduz os parâmetros da primeira camada densa de 524\,544 para 33\,024, e adicionar conexões residuais \cite{he2016} em cada bloco, com atalho por convolução $1\times1$ quando o número de canais muda.
+    \item \textbf{Regularização (E7):} \textit{dropout} espacial \cite{tompson2015} de 0,1 ao final de cada bloco, que zera mapas de características inteiros em vez de ativações isoladas.
+\end{itemize}
+
+Ao final, as modificações que melhoraram a acurácia de \textbf{validação} foram combinadas em uma configuração final da CNN própria, treinada com os mesmos hiperparâmetros.
+
+\begin{table}[H]
+\centering
+\caption{Organização dos experimentos de modificação arquitetural.}
+\label{tab:org_experimentos}
+\small
+\begin{tabular}{clp{7cm}}
+\toprule
+ID & Configuração & Modificação em relação à baseline\\
+\midrule
+B0 & Baseline & Arquitetura de referência\\
+E1 & Experimento 1 & Retirada do \textit{batch normalization}\\
+E2 & Experimento 2 & Metade dos filtros (16-32-64)\\
+E3 & Experimento 3 & Dobro dos filtros (64-128-256)\\
+E4 & Experimento 4 & 3 convoluções por bloco (9 no total)\\
+E5 & Experimento 5 & \textit{Global Average Pooling} no lugar do \textit{Flatten}\\
+E6 & Experimento 6 & Conexões residuais (3 atalhos conv $1\times1$)\\
+E7 & Experimento 7 & \textit{Dropout} espacial 0,1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Modelos pré-treinados e transferência de aprendizado}
+% Instruções da especificação:
+% Descreva as arquiteturas utilizadas no transfer learning, a origem dos pesos
+% pré-treinados, a adaptação para as dez classes do CIFAR-10 e o pré-processamento.
+% Descreva as estratégias de treinamento avaliadas, incluindo quais camadas foram
+% congeladas e quais foram treinadas. Informe os hiperparâmetros e justifique as
+% decisões tomadas sempre que possível.
+
+Foram utilizadas duas arquiteturas pré-treinadas no ImageNet-1k \cite{deng2009}, com os pesos padrão da biblioteca \texttt{torchvision}. A primeira é a ResNet18 \cite{he2016}, com 11,2 milhões de parâmetros, organizada em quatro estágios de blocos residuais (\texttt{layer1}--\texttt{layer4}). A segunda é a MobileNetV2 \cite{sandler2018}, com 2,2 milhões de parâmetros, baseada em blocos residuais invertidos com convoluções separáveis em profundidade (\textit{depthwise separable}). As duas foram escolhidas por representarem compromissos diferentes entre capacidade e eficiência. Em ambas, a última camada densa (1.000 classes) foi substituída por uma camada densa com 10 saídas, inicializada aleatoriamente. Para cada arquitetura, foram avaliadas quatro estratégias:
+
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Congelado:} o \textit{backbone} é usado apenas como extrator de características e só a nova camada de saída é treinada. As camadas de Batch Normalization congeladas permanecem em modo de avaliação, preservando as estatísticas do ImageNet.
+    \item \textbf{Parcial:} treina-se a cabeça e o último estágio do \textit{backbone} (\texttt{layer4} na ResNet18; blocos 14 a 18 de \texttt{features} na MobileNetV2), mantendo congelados os estágios iniciais, que codificam características mais genéricas \cite{yosinski2014}.
+    \item \textbf{Completo (\textit{fine-tuning}):} todos os pesos partem do ImageNet e são ajustados.
+    \item \textbf{Do zero:} mesma arquitetura e mesmo treinamento do \textit{fine-tuning} completo, mas com pesos aleatórios. Serve de controle para isolar o efeito do pré-treinamento do efeito da arquitetura.
+\end{itemize}
+
+Os hiperparâmetros (Tabela~\ref{tab:hiperparametros}) foram fixados para as oito configurações. Usou-se uma taxa de aprendizado menor que a da CNN própria (0,01), para não destruir os pesos pré-treinados, e 10 épocas, já que modelos pré-treinados convergem rapidamente. A seleção da estratégia de cada arquitetura considerou apenas as configurações pré-treinadas e a acurácia de validação.
+
+\subsection{Métricas e ambiente experimental}
+% Instruções da especificação:
+% Descreva as métricas de avaliação, o protocolo utilizado para os experimentos,
+% o hardware e o software utilizados. A métrica principal deve ser accuracy;
+% descreva também a geração e análise das matrizes de confusão. Informe, quando
+% pertinente, parâmetros dos modelos, tempo de treinamento e tempo de inferência.
+
+A métrica principal é a acurácia, adequada porque o CIFAR-10 é balanceado. Também são reportados:
+
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item a acurácia por classe (\textit{recall}), extraída da matriz de confusão $10\times10$ no conjunto de teste, cujas células fora da diagonal indicam quais pares de classes são confundidos;
+    \item o \textit{gap} entre as acurácias de treino e de validação na época selecionada, como indicador de \textit{overfitting} (no treino, a acurácia é medida sobre imagens com \textit{augmentation});
+    \item o número de parâmetros totais e treináveis;
+    \item o tempo médio por época e o tempo total de treinamento;
+    \item o tempo de inferência por imagem, medido em lotes de 128 imagens após um lote de aquecimento, com sincronização do dispositivo.
+\end{itemize}
+
+Os experimentos foram executados em um Apple M4 (CPU de 10 núcleos, GPU integrada de 8 núcleos e 16~GB de memória unificada), com Python 3.14, PyTorch 2.15 e torchvision 0.29, usando o \textit{backend} MPS. Todo o conjunto de dados é mantido na memória da GPU, e o \textit{augmentation} e o redimensionamento são feitos em lote, também na GPU. O treinamento usa precisão simples (FP32), pois a precisão mista não trouxe ganho de velocidade nesse \textit{backend}. Como todos os modelos foram medidos no mesmo \textit{hardware}, os tempos são comparáveis entre si, mas não necessariamente com os de outras plataformas. O código, os índices da divisão treino/validação e os resultados brutos de cada experimento acompanham este relatório.

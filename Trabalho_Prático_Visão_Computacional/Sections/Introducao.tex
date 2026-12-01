@@ -1,0 +1,35 @@
+% Instruções da especificação:
+% Apresente o problema de classificação de imagens, o dataset CIFAR-10 e a
+% motivação para utilização de redes neurais convolucionais e transfer learning.
+% Ao final da introdução, apresente claramente os objetivos do trabalho e,
+% preferencialmente, as principais questões que serão investigadas experimentalmente.
+O problema de classificação de imagens pode ser definido como atribuir um rótulo $y$ de um conjunto finito de classes a uma imagem $x$, aprendendo uma função $f_{\theta}: \mathbb{R}^{H\times W\times C} \to \{1, ..., K\}$ a partir de aprendizado supervisionado.
+
+Como a imagem chega ao computador como uma matriz de intensidades, a lacuna semântica existente gera dificuldades para a solução do problema. Outros problemas clássicos são:
+
+\begin{itemize}
+    \item Variação de ponto de vista, escala e posição do objeto;
+    \item Variação de iluminação;
+    \item Deformação e articulação;
+    \item Oclusão e fundos complexos;
+    \item Variabilidade intraclasse.
+\end{itemize}
+
+O CIFAR-10 \cite{krizhevsky2009} é composto de 60.000 imagens coloridas (RGB) de $32 \times 32$ pixels, divididas em 10 classes mutuamente exclusivas, com 6.000 imagens por classe. As classes de imagens presentes no \textit{dataset} são: avião, automóvel, pássaro, gato, cervo, cachorro, sapo, cavalo, navio e caminhão.
+
+As redes totalmente conectadas (MLPs) são limitadas por conta do grande número de parâmetros para imagens de altas resoluções, pela incapacidade de analisar a estrutura espacial da imagem por convertê-la em um vetor e por não terem invariância a deslocamentos. As redes neurais convolucionais (CNNs) \cite{lecun1998} superam essas dificuldades por conta de sua conectividade local, compartilhamento de pesos, hierarquia de características e \textit{pooling}.
+
+Apesar das CNNs mitigarem os problemas encontrados ao tentar resolver a classificação de imagens com MLPs, seu treinamento do zero pode exigir muitos dados e poder computacional, com risco de \textit{overfitting} quando o conjunto de treino é muito pequeno. Por isso, uma prática comum é a utilização de CNNs pré-treinadas com conjuntos maiores do que o de interesse, como o ImageNet \cite{deng2009}, com o objetivo de reaproveitar o conhecimento de um modelo treinado em uma tarefa de origem para uma tarefa de destino. Essa prática funciona porque as camadas iniciais aprendem características genéricas que se transferem bem entre tarefas \cite{yosinski2014}.
+
+Diante disso, o objetivo deste trabalho é avaliar experimentalmente o desempenho de CNNs na classificação do \textit{dataset} CIFAR-10, comparando o treinamento a partir do zero com o uso de \textit{transfer learning}. Para isso, foi desenvolvida uma CNN \textit{baseline} e conduzidos sete experimentos de modificação arquitetural, variando profundidade, número de filtros, tipo de \textit{dropout}, normalização, conexões e tipo de vetorização, cujos resultados são comparados entre si e com os de duas redes pré-treinadas, ResNet18 \cite{he2016} e MobileNetV2 \cite{sandler2018}.
+
+Em particular, busca-se responder às seguintes questões:
+
+\begin{itemize}
+    \item Como a profundidade e o número de filtros influenciam a acurácia  da CNN?
+    \item Qual o efeito de diferentes tipos de \textit{dropout} e da normalização na generalização?
+    \item Qual o efeito das conexões residuais e do tipo de vetorização no desempenho da rede?
+    \item O \textit{transfer learning} supera o treinamento do zero? Com que diferença de custo computacional?
+    \item Quais classes são mais confundidas pelos modelos?
+\end{itemize}
+

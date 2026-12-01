@@ -1,0 +1,167 @@
+\subsection{Resultados da CNN própria}
+
+A Tabela~\ref{tab:experimentos} resume os experimentos arquiteturais no conjunto de validação, e a Figura~\ref{fig:val_cnn} mostra a evolução da acurácia de validação ao longo das 40 épocas. O \textit{baseline} atingiu 90,82\% com 814 mil parâmetros. Três modificações o superaram: dobrar a largura (E3, +1,26 pp), aprofundar os blocos (E4, +0,90 pp) e adicionar conexões residuais (E6, +0,28 pp). As outras quatro pioraram o desempenho.
+
+\begin{table}[H]
+\centering
+\caption{Experimentos arquiteturais da CNN própria (conjunto de validação). Cada variante E1--E7 altera uma única característica do \textit{baseline}. $\Delta$: variação no número de parâmetros em relação ao \textit{baseline}. Gap: acurácia de treino menos acurácia de validação na época selecionada. Em negrito, a maior acurácia de validação.}
+\label{tab:experimentos}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrccccc}
+\toprule
+\textbf{Exp.} & \textbf{Modificação} & \textbf{Parâmetros} & \textbf{$\Delta$ (\%)} & \textbf{Acc. val. (\%)} & \textbf{Época} & \textbf{Gap (pp)} & \textbf{Tempo/época (s)} & \textbf{Inferência (ms/img)} \\
+\midrule
+Baseline & 3 blocos (32-64-128), 2 conv/bloco, BN, FC 256 & 814\,570 & -- & 90,82 & 38 & 4,80 & 9,8 & 0,059 \\
+E1 & Sem Batch Normalization & 814\,122 & $-0{,}1$ & 89,48 & 39 & 4,53 & 9,1 & 0,051 \\
+E2 & Largura $\times0{,}5$ (16-32-64 filtros) & 337\,274 & $-58{,}6$ & 87,66 & 39 & 1,40 & 4,2 & 0,027 \\
+E3 & Largura $\times2$ (64-128-256 filtros) & 2\,197\,706 & $+169{,}8$ & 92,08 & 37 & 6,68 & 28,3 & 0,181 \\
+E4 & Profundidade: 3 conv/bloco (9 conv no total) & 1\,008\,554 & $+23{,}8$ & 91,72 & 40 & 5,97 & 15,5 & 0,093 \\
+E5 & \textit{Global Average Pooling} no lugar do Flatten & 323\,050 & $-60{,}3$ & 90,22 & 38 & 4,51 & 10,0 & 0,062 \\
+E6 & Conexões residuais (3 atalhos conv $1\times1$) & 825\,354 & $+1{,}3$ & 91,10 & 38 & 4,61 & 12,1 & 0,078 \\
+E7 & Dropout espacial (0,1) ao fim de cada bloco & 814\,570 & $0{,}0$ & 89,92 & 37 & $-$0,45 & 11,2 & 0,062 \\
+\midrule
+Final & Combinação: filtros 64-128-256 + 3 conv/bloco + residual & 3\,014\,794 & $+270{,}1$ & \textbf{93,26} & 39 & 6,13 & 49,1 & 0,317 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{figuras/comparacao_acc_val.pdf}
+    \caption{Acurácia de validação por época do \textit{baseline} e das variantes E1--E7.}
+    \label{fig:val_cnn}
+\end{figure}
+
+\textbf{Capacidade.} A largura foi a alteração de maior impacto, nos dois sentidos. Reduzir os filtros pela metade (E2) causou a maior perda ($-$3,16 pp) e o menor \textit{gap} entre as variantes sem regularização extra (1,40 pp), um sinal claro de \textit{underfitting}: a rede não tem capacidade para ajustar nem o treino. Dobrar os filtros (E3) trouxe o maior ganho, mas a um custo alto: 2,7 vezes mais parâmetros, 2,9 vezes mais tempo por época e o maior \textit{gap} (6,68 pp). Aumentar a profundidade (E4) rendeu um ganho comparável (+0,90 pp) com apenas 24\% a mais de parâmetros, sendo a modificação mais eficiente. Portanto, aumentar a capacidade melhorou o desempenho, mas com retornos decrescentes em relação ao custo e com aumento do \textit{overfitting}.
+
+\textbf{Estrutura.} O \textit{Global Average Pooling} (E5) reduziu o número de parâmetros em 60\% e custou apenas 0,60 pp, mostrando que a maior parte dos parâmetros do \textit{baseline} está na primeira camada densa e é pouco aproveitada. A comparação com E2, que tem praticamente o mesmo número de parâmetros (337 mil contra 323 mil) mas 2,56 pp a menos, mostra que \textit{onde} os parâmetros estão importa mais do que quantos são: é melhor investi-los nas convoluções do que no classificador. As conexões residuais (E6) deram um ganho pequeno, com custo desprezível em parâmetros. Em uma rede de apenas seis convoluções esse resultado é esperado, pois o benefício principal dos atalhos é facilitar a otimização de redes profundas \cite{he2016}. Por isso, a conexão residual foi mantida na configuração final, que é mais profunda e mais larga. A diferença de 0,28 pp, porém, está próxima da variação esperada entre execuções com sementes diferentes.
+
+\textbf{Normalização e regularização.} Retirar a Batch Normalization (E1) reduziu a acurácia em 1,34 pp, e a Figura~\ref{fig:val_cnn} mostra que a rede continuou estável com a mesma taxa de aprendizado, apenas convergindo para um patamar mais baixo. O \textit{dropout} espacial (E7) foi a única alteração que eliminou o \textit{overfitting} (\textit{gap} de $-$0,45 pp), mas reduziu a acurácia de validação em 0,90 pp. Isso indica que o \textit{baseline} já era suficientemente regularizado (\textit{dropout} de 0,5 na camada densa, \textit{weight decay} e \textit{data augmentation}) e que, com apenas 40 épocas, a regularização adicional limitou o ajuste mais do que melhorou a generalização. Ou seja, a regularização extra não foi efetiva neste regime de treinamento.
+
+\textbf{Configuração final.} Com base exclusivamente na validação, a configuração final combinou E3, E4 e E6: filtros 64-128-256, três convoluções por bloco e conexões residuais, com 3,0 milhões de parâmetros. Ela atingiu 93,26\% de acurácia de validação, 2,44 pp acima do \textit{baseline} e 1,18 pp acima da melhor variante isolada, o que mostra que os ganhos das modificações são parcialmente aditivos. O \textit{gap} de 6,13 pp, semelhante ao de E3, e o tempo de 49~s por época (5 vezes o do \textit{baseline}) são o preço desse ganho.
+
+\subsection{Resultados de transferência de aprendizado}
+
+A Tabela~\ref{tab:transfer} apresenta as quatro estratégias para cada arquitetura, e a Figura~\ref{fig:curvas_tl} mostra as curvas de treinamento da ResNet18. O comportamento da MobileNetV2 é análogo. Em ambas as arquiteturas, a ordem foi a mesma: \textit{fine-tuning} completo > parcial > congelado > do zero. Pela validação, o \textit{fine-tuning} completo foi selecionado para as duas arquiteturas (95,94\% na ResNet18 e 95,90\% na MobileNetV2).
+
+\begin{table}[H]
+\centering
+\caption{Estratégias de \textit{transfer learning} (conjunto de validação; entrada $128\times128$). Pesos pré-treinados no ImageNet e última camada substituída por uma camada densa de 10 saídas. Em negrito, a estratégia selecionada para cada arquitetura (entre as pré-treinadas).}
+\label{tab:transfer}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllrccccc}
+\toprule
+\textbf{Arquitetura} & \textbf{Estratégia} & \textbf{Camadas treinadas} & \textbf{Treináveis} & \textbf{Acc. val. (\%)} & \textbf{Época} & \textbf{Gap (pp)} & \textbf{Tempo/época (s)} & \textbf{Inferência (ms/img)} \\
+\midrule
+\multirow{4}{*}{ResNet18} & Congelado & apenas \texttt{fc} & 5\,130 & 85,10 & 10 & 0,38 & 36,2 & 0,793 \\
+ & Parcial & \texttt{layer4} + \texttt{fc} & 8\,398\,858 & 94,00 & 9 & 3,98 & 51,6 & 0,789 \\
+ & \textbf{Completo} & todas & 11\,181\,642 & \textbf{95,94} & 9 & 3,32 & 126,8 & 0,791 \\
+ & Do zero & todas (sem pré-treino) & 11\,181\,642 & 84,08 & 9 & 1,12 & 127,2 & 0,786 \\
+\midrule
+\multirow{4}{*}{MobileNetV2} & Congelado & apenas \texttt{classifier} & 12\,810 & 86,90 & 9 & $-$0,96 & 28,8 & 0,655 \\
+ & Parcial & \texttt{features[14:19]} + \texttt{classifier} & 1\,694\,154 & 93,70 & 9 & 2,98 & 41,0 & 0,669 \\
+ & \textbf{Completo} & todas & 2\,236\,682 & \textbf{95,90} & 10 & 2,58 & 117,8 & 0,632 \\
+ & Do zero & todas (sem pré-treino) & 2\,236\,682 & 80,78 & 9 & 0,07 & 117,6 & 0,632 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{figuras/curvas_resnet18.pdf}
+    \caption{Perda e acurácia da ResNet18 nas quatro estratégias (linha contínua: validação; tracejada: treino).}
+    \label{fig:curvas_tl}
+\end{figure}
+
+\textbf{Efeito do pré-treinamento.} A comparação entre o \textit{fine-tuning} completo e o treino do zero, que usam a mesma arquitetura, a mesma resolução e os mesmos hiperparâmetros, isola o efeito dos pesos do ImageNet: +11,9 pp na ResNet18 e +15,1 pp na MobileNetV2. Com pré-treino, as redes já atingem cerca de 92\% de validação na segunda época (Figura~\ref{fig:curvas_tl}), patamar que a configuração final da CNN própria só alcança na 30ª época. Sem pré-treino, as mesmas arquiteturas ficaram abaixo até do \textit{baseline} da CNN própria. Os \textit{gaps} pequenos (1,12 e 0,07 pp) indicam que elas ainda estavam em \textit{underfitting} ao fim das 10 épocas, o que é coerente com redes projetadas para o ImageNet e treinadas com pouco orçamento. Essa comparação também afasta a hipótese de que a vantagem do \textit{transfer learning} sobre a CNN própria venha apenas da resolução maior: com a mesma entrada de $128\times128$, as redes sem pré-treino foram muito piores.
+
+\textbf{Congelamento.} O grau de descongelamento afetou fortemente o desempenho. Com o \textit{backbone} inteiro congelado, um classificador linear sobre as características do ImageNet atingiu apenas 85--87\%, com \textit{gap} próximo de zero: as características genéricas não são linearmente separáveis o bastante para o CIFAR-10, cujas imagens ampliadas de $32\times32$ diferem bastante das imagens naturais do ImageNet. Descongelar apenas o último estágio já recupera a maior parte da diferença (+8,9 pp na ResNet18 e +6,8 pp na MobileNetV2), pois são justamente as camadas finais que codificam as características mais específicas da tarefa de origem \cite{yosinski2014}. O \textit{fine-tuning} completo acrescenta mais cerca de 2 pp, ao custo de 2,5 a 3 vezes mais tempo por época, já que exige retropropagar o gradiente por toda a rede. As estratégias congelada e parcial são, portanto, opções razoáveis quando o orçamento computacional é limitado.
+
+\subsection{Avaliação final no conjunto de teste}
+
+A Tabela~\ref{tab:comparacao} compara, no conjunto de teste, a configuração final da CNN própria com a melhor estratégia de cada arquitetura pré-treinada. O teste foi utilizado uma única vez, apenas para esses três modelos. As acurácias de teste ficaram entre 0,3 e 0,6 pp abaixo das de validação, o que indica que a seleção pela validação não superestimou significativamente o desempenho.
+
+\begin{table}[H]
+\centering
+\caption{Comparação final no conjunto de teste (configurações selecionadas pela validação). Tempos medidos no mesmo \textit{hardware}.}
+\label{tab:comparacao}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrccccc}
+\toprule
+\textbf{Modelo} & \textbf{Parâmetros} & \textbf{Resolução} & \textbf{Acc. val. (\%)} & \textbf{Acc. teste (\%)} & \textbf{Treino total (min)} & \textbf{Inferência (ms/img)} \\
+\midrule
+CNN própria (final) & 3\,014\,794 & $32\times32$ & 93,26 & 92,70 & 32,8 & 0,317 \\
+ResNet18 (completo) & 11\,181\,642 & $128\times128$ & 95,94 & \textbf{95,66} & 21,1 & 0,791 \\
+MobileNetV2 (completo) & 2\,236\,682 & $128\times128$ & 95,90 & 95,44 & 19,6 & 0,632 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Acurácia por classe (\textit{recall}, \%) no conjunto de teste. Em negrito, o melhor modelo em cada classe.}
+\label{tab:por_classe}
+\small
+\begin{tabular}{lccc}
+\toprule
+\textbf{Classe} & \textbf{CNN própria} & \textbf{ResNet18 (completo)} & \textbf{MobileNetV2 (completo)} \\
+\midrule
+avião & 94,3 & \textbf{97,2} & 96,0 \\
+automóvel & 96,8 & \textbf{97,4} & \textbf{97,4} \\
+pássaro & 89,2 & \textbf{94,2} & 94,0 \\
+gato & 83,4 & \textbf{90,3} & 90,1 \\
+cervo & 94,8 & \textbf{96,4} & 95,7 \\
+cachorro & 88,4 & \textbf{91,2} & 91,1 \\
+sapo & 95,0 & 97,9 & \textbf{98,2} \\
+cavalo & 94,3 & 96,7 & \textbf{97,1} \\
+navio & 96,0 & \textbf{98,1} & 97,7 \\
+caminhão & 94,8 & \textbf{97,2} & 97,1 \\
+\midrule
+\textbf{Média} & 92,7 & 95,7 & 95,4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.42\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figuras/matriz_confusao_final.pdf}
+        \caption{CNN própria (final).}
+    \end{subfigure}\hspace{0.04\linewidth}
+    \begin{subfigure}{0.42\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{figuras/matriz_confusao_resnet18_completo.pdf}
+        \caption{ResNet18 (\textit{fine-tuning} completo).}
+    \end{subfigure}
+    \caption{Matrizes de confusão no conjunto de teste (linhas: classe real; colunas: classe predita).}
+    \label{fig:confusao}
+\end{figure}
+
+\textbf{Classes difíceis.} A Tabela~\ref{tab:por_classe} e a Figura~\ref{fig:confusao} mostram que as classes mais difíceis são as mesmas para os três modelos: gato (83--90\%), cachorro (88--91\%) e pássaro (89--94\%). O par mais confundido, em todos os casos, é gato/cachorro: 77 gatos foram classificados como cachorro e 73 cachorros como gato pela CNN própria, contra 51 e 59 pela ResNet18. São animais de forma, pose e textura semelhantes, que em $32\times32$ pixels se distinguem por poucos detalhes. Na CNN própria aparecem também confusões entre animais pequenos e o fundo natural (gato e pássaro classificados como sapo, pássaro como cervo). Nos modelos pré-treinados, os erros remanescentes passam a se concentrar em pares de forma parecida, como automóvel/caminhão e avião/navio. As classes de veículos (automóvel, navio, caminhão) são as mais fáceis para todos os modelos.
+
+\textbf{Arquiteturas e estratégias.} Os modelos pré-treinados superaram a CNN própria em 2,7 a 3,0 pp. O ganho foi maior justamente nas classes mais difíceis: gato (+6,9 pp com a ResNet18), pássaro (+5,0 pp) e sapo (+2,9 pp). As características aprendidas no ImageNet, que contém muitas raças de cães e gatos, ajudam mais onde a distinção depende de detalhes finos. Entre as duas arquiteturas pré-treinadas, a diferença é de apenas 0,22 pp a favor da ResNet18, provavelmente dentro da variação entre execuções.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{figuras/comparacao_custo_acuracia.pdf}
+    \caption{Acurácia de teste em função do número de parâmetros e do tempo de inferência (escalas logarítmicas).}
+    \label{fig:custo}
+\end{figure}
+
+\textbf{Desempenho e custo.} A Figura~\ref{fig:custo} mostra que não há uma relação clara entre complexidade e desempenho. A MobileNetV2 tem menos parâmetros que a CNN própria (2,2 contra 3,0 milhões) e é 2,7 pp mais precisa. A ResNet18 tem cinco vezes mais parâmetros que a MobileNetV2 e ganha apenas 0,22 pp. O fator determinante é o pré-treinamento, não o tamanho do modelo. Em tempo de inferência, a CNN própria é a mais rápida (0,32 ms por imagem, 2,5 vezes menos que a ResNet18), mas boa parte dessa diferença vem da resolução de entrada: os modelos pré-treinados processam imagens com 16 vezes mais pixels. Em tempo de treinamento, o \textit{fine-tuning} também foi mais barato (cerca de 20 minutos em 10 épocas, contra 33 minutos em 40 épocas para a CNN própria), pois parte de pesos que já representam bem imagens naturais.
+
+\textbf{Vantagens e limitações do \textit{transfer learning}.} As vantagens observadas foram maior acurácia, convergência muito mais rápida e menor necessidade de projetar a arquitetura. As limitações são a necessidade de redimensionar as imagens (o que aumenta o custo de treino e de inferência), a dependência de que o domínio de origem seja próximo do de destino (evidenciada pelo desempenho fraco do \textit{backbone} congelado) e o tamanho dos modelos, que pode ser um problema em dispositivos restritos, embora a MobileNetV2 mostre que eficiência e desempenho não são incompatíveis.
+
+\subsection{Síntese e limitações}
+
+Retomando as questões da Introdução:
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item \textbf{Profundidade e filtros:} ambos aumentaram a acurácia. A largura teve mais efeito, mas a profundidade foi mais eficiente por parâmetro. Reduzir a largura levou a \textit{underfitting}.
+    \item \textbf{\textit{Dropout} e normalização:} a Batch Normalization foi benéfica (+1,34 pp). O \textit{dropout} espacial eliminou o \textit{overfitting}, mas piorou a acurácia, pois o modelo já estava suficientemente regularizado.
+    \item \textbf{Conexões residuais e vetorização:} as conexões residuais deram um ganho pequeno numa rede rasa. O GAP trocou 0,6 pp por 60\% menos parâmetros.
+    \item \textbf{\textit{Transfer learning}:} superou o treino do zero em até 15 pp e a melhor CNN própria em cerca de 3 pp, com tempo de treinamento menor, mas tempo de inferência maior por causa da resolução.
+    \item \textbf{Classes confundidas:} gato/cachorro em todos os modelos; os modelos pré-treinados reduzem esses erros, mas não os eliminam.
+\end{itemize}
+
+Os resultados têm limitações. Cada configuração foi treinada uma única vez, com uma semente fixa, de modo que diferenças abaixo de cerca de 0,5 pp (como E6 e a diferença entre ResNet18 e MobileNetV2) não podem ser consideradas significativas. O \textit{transfer learning} foi feito em $128\times128$, e não na resolução de pré-treino, por restrição de tempo, o que provavelmente subestima seu desempenho. Os hiperparâmetros foram fixados por etapa e não otimizados para cada estratégia; em particular, as redes treinadas do zero receberam apenas 10 épocas, o que as deixou em \textit{underfitting}. Por fim, a configuração final da CNN própria combina três modificações sem um estudo de ablação das combinações.

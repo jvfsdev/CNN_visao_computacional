@@ -1,0 +1,125 @@
+\documentclass[10pt,a4paper]{article}
+
+% Template de relatório — Trabalho de Visão Computacional
+% CIFAR-10: CNN própria e Transfer Learning
+% INSTRUÇÕES: consulte os comentários ao longo deste arquivo para saber o que
+% deve ser incluído em cada seção. Os comentários não aparecem no PDF compilado.
+% Remova os textos entre colchetes antes da entrega final.
+% As tabelas são exemplos e devem ser adaptadas aos experimentos realizados.
+% Limite recomendado: 10 páginas, incluindo referências.
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazilian]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{indentfirst}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\setlength{\parindent}{1.25cm}
+\setlength{\parskip}{0pt}
+\emergencystretch=2em
+
+% Substitua os campos de identificação.
+\title{\vspace{-1.2cm}\Large\bfseries Trabalho Prático de Visão Computacional}
+\author{
+    João Vitor Furtado\textsuperscript{1},
+    Leonardo Prata\textsuperscript{1},
+    Luan Brandão\textsuperscript{1},
+    Luiz Fernando Ferreira\textsuperscript{1}\\[3pt]
+    \small \textsuperscript{1}Departamento de Ciência da Computação, Universidade Federal de Juiz de Fora\\
+    \small \texttt{joaovitor.sousa@estudante.ufjf.br, leonardo.prata@estudante.ufjf.br,} \\ 
+    \small \texttt{luan.brandao@estudante.ufjf.br, fernando.ferreira@estudante.ufjf.br}
+}
+\date{Novembro, 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.8cm}
+
+% Escreva um resumo conciso do problema, objetivo, métodos,
+% protocolo experimental, principais resultados e conclusão.
+\begin{abstract}
+Este trabalho avalia experimentalmente redes neurais convolucionais na classificação do CIFAR-10, comparando uma CNN projetada e treinada do zero com o \textit{transfer learning} de redes pré-treinadas no ImageNet. Partindo de uma CNN \textit{baseline} de três blocos convolucionais (814 mil parâmetros, 90,82\% de acurácia de validação), foram realizados sete experimentos que alteram, um de cada vez, normalização, largura, profundidade, vetorização, conexões residuais e regularização, mantendo fixos os dados e os hiperparâmetros. Aumentar a largura e a profundidade e adicionar conexões residuais melhoraram o desempenho, e sua combinação atingiu 92,70\% de acurácia no conjunto de teste. Em seguida, a ResNet18 e a MobileNetV2 foram avaliadas com quatro estratégias: \textit{backbone} congelado, descongelamento parcial, \textit{fine-tuning} completo e treino do zero. O \textit{fine-tuning} completo foi a melhor estratégia nas duas arquiteturas, com 95,66\% (ResNet18) e 95,44\% (MobileNetV2) no teste, enquanto as mesmas redes sem pré-treino ficaram entre 81\% e 84\% na validação. Os resultados mostram que o pré-treinamento, mais do que o tamanho do modelo, determina o desempenho, e que gato e cachorro são as classes mais confundidas por todos os modelos.
+\end{abstract}
+
+\noindent\textbf{Palavras-chave:} redes neurais convolucionais; CIFAR-10; \textit{transfer learning}; \textit{fine-tuning}; classificação de imagens.
+
+% ============================================================
+\section{Introdução}
+
+\input{Sections/Introducao}
+
+% ============================================================
+\section{Materiais e métodos}
+
+\input{Sections/Metodos}
+
+% ============================================================
+\section{Resultados e discussão}
+
+\input{Sections/Resultados}
+
+% ============================================================
+\section{Conclusão}
+% Instruções da especificação:
+% A conclusão deve conter:
+% - uma retomada breve do que foi realizado no trabalho;
+% - as principais conclusões obtidas a partir dos experimentos;
+% - as principais diferenças observadas entre as arquiteturas;
+% - conclusões sobre o uso de transfer learning;
+% - dificuldades encontradas;
+% - limitações do trabalho;
+% - possíveis extensões ou experimentos futuros.
+% Não introduza resultados novos nesta seção.
+
+Este trabalho investigou a classificação do CIFAR-10 com redes neurais convolucionais por dois caminhos: o projeto incremental de uma CNN própria, treinada do zero, e o \textit{transfer learning} de duas arquiteturas pré-treinadas no ImageNet. Todo o estudo seguiu um protocolo controlado, com divisão estratificada e fixa dos dados, hiperparâmetros fixos em cada etapa, seleção de modelos exclusivamente pela validação e uso do conjunto de teste uma única vez.
+
+Na CNN própria, os experimentos mostraram que a capacidade da rede, em especial a largura, é o fator de maior impacto, que a Batch Normalization é benéfica e que a regularização adicional prejudicou um modelo que já estava suficientemente regularizado. A combinação das três modificações que melhoraram a validação (mais filtros, mais convoluções por bloco e conexões residuais) elevou a acurácia de teste para 92,70\%, ao custo de quase quatro vezes mais parâmetros e cinco vezes mais tempo por época que o \textit{baseline}.
+
+No \textit{transfer learning}, o \textit{fine-tuning} completo foi a melhor estratégia para a ResNet18 e para a MobileNetV2, que atingiram 95,66\% e 95,44\% no teste, cerca de 3 pp acima da CNN própria e com menos tempo de treinamento. O controle sem pré-treino mostrou que esse ganho vem dos pesos do ImageNet, e não apenas da arquitetura ou da resolução. Entre as arquiteturas, a MobileNetV2 obteve praticamente o mesmo desempenho da ResNet18 com um quinto dos parâmetros, o que mostra que não há relação direta entre complexidade e desempenho. Em todos os modelos, gato e cachorro foram as classes mais confundidas.
+
+A principal dificuldade foi o custo computacional dos modelos pré-treinados na resolução original, que levou à redução da entrada para $128\times128$ pixels. As principais limitações são o uso de uma única execução por configuração, a resolução reduzida no \textit{transfer learning}, o número reduzido de épocas para as redes treinadas do zero e a ausência de otimização de hiperparâmetros por estratégia. Como extensões, propõe-se repetir os experimentos com várias sementes para estimar a variância, avaliar o \textit{fine-tuning} em $224\times224$ e com taxas de aprendizado diferentes por camada, incluir arquiteturas como a EfficientNet \cite{tan2019} e testar \textit{data augmentation} mais forte na CNN própria, que apresentou o maior \textit{gap} entre treino e validação.
+
+% ============================================================
+\section*{Contribuição individual}
+% Instrução da especificação:
+% Liste as contribuições de cada integrante para o trabalho, explicitando
+% o que cada um realizou.
+
+\begin{itemize}[leftmargin=1.2cm,noitemsep,topsep=2pt]
+    \item \textbf{João Vitor Furtado:} Dados e CNN baseline: divisão estratificada fixa (45.000/5.000), normalização, data augmentation, arquitetura baseline e hiperparâmetros de treino.
+    \item \textbf{Leonardo Prata:} Experimentos arquiteturais E1–E7, análise de validação e configuração final da CNN própria.
+    \item \textbf{Luan Brandão:} Transfer learning: ResNet18 e MobileNetV2, estratégias de congelamento, treino das 8 configurações e seleção pela validação.
+    \item \textbf{Luiz Fernando Ferreira:} Avaliação no teste, matrizes de confusão, análise por classe, custo computacional e comparação global.
+\end{itemize}
+
+% ============================================================
+% REFERÊNCIAS
+% Instruções:
+% - Mantenha as referências em um arquivo externo chamado referencias.bib.
+% - Cite as referências no texto com \cite{chave}.
+% - Inclua no arquivo .bib apenas referências utilizadas no texto.
+% - Compile com a sequência: pdfLaTeX -> BibTeX -> pdfLaTeX -> pdfLaTeX.
+\bibliographystyle{plain}
+\bibliography{Referencias/referencias}
+
+\end{document}
